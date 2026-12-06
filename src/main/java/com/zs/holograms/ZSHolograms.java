@@ -2,12 +2,14 @@ package com.zs.holograms;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class ZSHolograms extends JavaPlugin {
 
     private static ZSHolograms instance;
     private HologramManager manager;
+    private MenuListener menus;
     private NamespacedKey key;
 
     public static ZSHolograms get() {
@@ -24,6 +26,9 @@ public class ZSHolograms extends JavaPlugin {
         manager = new HologramManager(this);
         manager.reload();
 
+        menus = new MenuListener(this);
+        getServer().getPluginManager().registerEvents(menus, this);
+
         HoloCommand cmd = new HoloCommand(this);
         PluginCommand pc = getCommand("zsholograms");
         if (pc != null) {
@@ -36,11 +41,20 @@ public class ZSHolograms extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        for (Player p : getServer().getOnlinePlayers()) {
+            if (p.getOpenInventory().getTopInventory().getHolder() instanceof Menu) {
+                p.closeInventory();
+            }
+        }
         if (manager != null) manager.shutdown();
     }
 
     public HologramManager getManager() {
         return manager;
+    }
+
+    public MenuListener menus() {
+        return menus;
     }
 
     public NamespacedKey key() {
