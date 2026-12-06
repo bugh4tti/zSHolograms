@@ -23,7 +23,7 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
     private static final double OFFSET_Y = 1.5;
 
     private static final List<String> SUBS = List.of(
-            "create", "delete", "list", "info", "tp", "near", "copy", "movehere", "rotate",
+            "menu", "edit", "create", "delete", "list", "info", "tp", "near", "copy", "movehere", "rotate",
             "addline", "setline", "insertline", "removeline",
             "scale", "spacing", "billboard", "background", "shadow", "seethrough", "fullbright",
             "alignment", "viewdistance", "permission",
@@ -83,13 +83,36 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
             send(s, "no-permission");
             return true;
         }
-        if (a.length == 0 || a[0].equalsIgnoreCase("help")) {
+        if (a.length == 0) {
+            if (s instanceof Player p) {
+                new MainMenu(p, 0).open();
+            } else {
+                help(s);
+            }
+            return true;
+        }
+        if (a[0].equalsIgnoreCase("help")) {
             help(s);
             return true;
         }
 
         String sub = a[0].toLowerCase(Locale.ROOT);
         switch (sub) {
+            case "menu", "gui" -> {
+                if (s instanceof Player p) {
+                    new MainMenu(p, 0).open();
+                } else {
+                    send(s, "player-only");
+                }
+            }
+            case "edit" -> {
+                if (!(s instanceof Player p)) {
+                    send(s, "player-only");
+                } else {
+                    Hologram h = find(s, a, 1);
+                    if (h != null) new EditMenu(p, h).open();
+                }
+            }
             case "create" -> create(s, a);
             case "delete", "remove" -> delete(s, a);
             case "list" -> list(s);
@@ -142,10 +165,14 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
 
     private void help(CommandSender s) {
         s.sendMessage(ColorUtil.colorize("&8&m      &r &b&lzSHolograms &8&m      "));
+        s.sendMessage(ColorUtil.colorize("&e/holo &7- abre el menú principal"));
+        s.sendMessage(ColorUtil.colorize("&e/holo edit <nombre> &7- abre el editor de un holograma"));
         s.sendMessage(ColorUtil.colorize("&e/holo create <nombre> [texto] &7- crea uno donde estás"));
         s.sendMessage(ColorUtil.colorize("&e/holo delete|info|tp|copy|movehere|rotate <nombre> ..."));
         s.sendMessage(ColorUtil.colorize("&e/holo list &7| &e/holo near [radio] &7| &e/holo reload"));
         s.sendMessage(ColorUtil.colorize("&e/holo addline|setline|insertline|removeline <nombre> ..."));
+        s.sendMessage(ColorUtil.colorize("&7Líneas de objeto: &f[id:diamond_pickaxe] [head:Notch] [block:gold_block]"));
+        s.sendMessage(ColorUtil.colorize("&7Opciones: &f[id:diamond_pickaxe;scale=1.5;spin=4;bob=0.1;pulse=0.1;tilt=20]"));
         s.sendMessage(ColorUtil.colorize("&e/holo scale|spacing|billboard|alignment|viewdistance <nombre> <valor>"));
         s.sendMessage(ColorUtil.colorize("&e/holo background <nombre> <none|default|#RRGGBB> [alpha]"));
         s.sendMessage(ColorUtil.colorize("&e/holo shadow|seethrough|fullbright|click <nombre> <true|false>"));
@@ -172,7 +199,9 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
             send(s, "exists", a[1]);
             return;
         }
-        Hologram h = new Hologram(a[1], p.getLocation().add(0, OFFSET_Y, 0));
+        Location loc = p.getLocation().add(0, OFFSET_Y, 0);
+        loc.setPitch(0f);
+        Hologram h = new Hologram(a[1], loc);
         h.lines.add(a.length > 2 ? join(a, 2) : "&fHolograma &7" + a[1]);
         mgr.add(h);
         apply(h);
@@ -298,7 +327,9 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
         }
         Hologram h = find(s, a, 1);
         if (h == null) return;
-        h.setLocation(p.getLocation().add(0, OFFSET_Y, 0));
+        Location loc = p.getLocation().add(0, OFFSET_Y, 0);
+        loc.setPitch(0f);
+        h.setLocation(loc);
         apply(h);
         send(s, "updated", h.name);
     }
@@ -551,7 +582,7 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
 
         String sub = a[0].toLowerCase(Locale.ROOT);
         if (a.length == 2) {
-            if (List.of("create", "list", "near", "reload", "help").contains(sub)) return List.of();
+            if (List.of("create", "list", "near", "reload", "help", "menu", "gui").contains(sub)) return List.of();
             return filter(mgr.names(), a[1]);
         }
         if (a.length == 3) {
@@ -577,4 +608,4 @@ public class HoloCommand implements CommandExecutor, TabCompleter {
         }
         return List.of();
     }
-              }
+            }
