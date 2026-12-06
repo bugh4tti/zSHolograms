@@ -1,0 +1,51 @@
+# zSHolograms - config.yml
+# Colores soportados: &a, &l, #RRGGBB, &#RRGGBB, <#RRGGBB>, {#RRGGBB},
+# degradados <gradient:#FF0000:#00FF00>texto</gradient> y estilo TAB <#FF0000>texto</#00FF00>
+# Formato por letra: #FDFF00&lM#FEFF2C&lE
+# Lineas especiales: {space} {space:0.5} {item:DIAMOND} {item:DIAMOND:1.5} {block:GOLD_BLOCK}
+# Animaciones: {anim:nombre}
+
+# Ancho maximo de linea en pixeles antes de cortar el texto
+line-width: 1000
+
+update-ticks:
+  # Cada cuantos ticks se refrescan los placeholders de PlaceholderAPI (minimo 5)
+  placeholders: 20
+
+# Valores por defecto para los hologramas NUEVOS
+defaults:
+  scale: 1.0
+  line-spacing: 0.27
+  billboard: CENTER
+  # none = sin fondo | default = fondo normal de Minecraft | #RRGGBB:alpha (0-255)
+  background: none
+  shadow: true
+  see-through: false
+  fullbright: false
+  alignment: CENTER
+  view-distance: 48
+
+animations:
+  ejemplo:
+    interval: 10
+    frames:
+      - "<gradient:#FF0000:#FFFF00>&lBIENVENIDO</gradient>"
+      - "<gradient:#FFFF00:#FF0000>&lBIENVENIDO</gradient>"
+
+messages:
+  prefix: "#00C6FF&lz#0CB7FF&lS#19A8FF&lH#2599FF&lo#318AFF&ll#3E7BFF&lo#4A6BFF&lg#565CFF&lr#624DFF&la#6F3EFF&lm#7B2FFF&ls &8» &7"
+  no-permission: "&cNo tenés permiso para usar este comando."
+  player-only: "&cSolo un jugador puede usar este comando."
+  not-found: "&cNo existe un holograma llamado &f{0}&c."
+  exists: "&cYa existe un holograma llamado &f{0}&c."
+  invalid-name: "&cNombre inválido (solo letras, números, - y _, máximo 32)."
+  invalid-number: "&c'{0}' no es un número válido o está fuera de rango."
+  invalid-value: "&cValor inválido: &f{0}"
+  invalid-line: "&cLa línea &f{0} &cno existe."
+  created: "&aHolograma &f{0} &acreado."
+  deleted: "&aHolograma &f{0} &aeliminado."
+  updated: "&aHolograma &f{0} &aactualizado."
+  reloaded: "&aConfiguración y hologramas recargados."
+  no-holograms: "&cNo hay hologramas creados."
+  list-header: "&7Hologramas:"
+  world-missing: "&cEl mundo &f{0} &cno está cargado."
