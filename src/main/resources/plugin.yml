@@ -1,0 +1,18 @@
+name: zSHolograms
+version: 1.0.0
+main: com.zs.holograms.ZSHolograms
+api-version: "1.21"
+author: Bughatti
+description: Hologramas con display entities, hex, degradados, tamaño, animaciones y clicks.
+softdepend: [PlaceholderAPI]
+
+commands:
+  zsholograms:
+    description: Comando principal de zSHolograms
+    usage: /<command> help
+    aliases: [holo, hologram, holograms]
+
+permissions:
+  zsholograms.admin:
+    description: Permite administrar hologramas
+    default: op
