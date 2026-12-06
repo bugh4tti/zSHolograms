@@ -18,7 +18,7 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
-import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Locale;
 
 public class Hologram {
+
+    private record Anim(Display entity, ObjectLine spec, boolean block, float size) {
+    }
 
     final String name;
     String world;
@@ -52,6 +55,7 @@ public class Hologram {
     private final List<TextDisplay> textEntities = new ArrayList<>();
     private final List<String> textRaw = new ArrayList<>();
     private final List<String> textLast = new ArrayList<>();
+    private final List<Anim> anims = new ArrayList<>();
     private boolean spawned = false;
 
     private Hologram(String name) {
@@ -181,13 +185,26 @@ public class Hologram {
         }
     }
 
-    private static Transformation tf(float s, float tx, float ty, float tz) {
-        return new Transformation(new Vector3f(tx, ty, tz), new AxisAngle4f(), new Vector3f(s, s, s), new AxisAngle4f());
+    private Transformation textTransform() {
+        float s = (float) scale;
+        return new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(s, s, s), new Quaternionf());
     }
 
-    private void common(Display d) {
+    private static Transformation objTransform(ObjectLine o, boolean block, float size,
+                                               float angle, float bob, float pulse) {
+        Quaternionf q = new Quaternionf().rotationY(angle).rotateX((float) Math.toRadians(o.tilt));
+        float s = size * (block ? 0.5f : 1f) * pulse;
+        Vector3f t = new Vector3f(0f, bob, 0f);
+        if (block) {
+            Vector3f c = new Vector3f(0.5f * s, 0f, 0.5f * s).rotate(q).negate();
+            t.add(c);
+        }
+        return new Transformation(t, q, new Vector3f(s, s, s), new Quaternionf());
+    }
+
+    private void common(Display d, boolean fixed) {
         d.setPersistent(false);
-        d.setBillboard(billboard);
+        d.setBillboard(fixed ? Display.Billboard.FIXED : billboard);
         d.setViewRange((float) (viewDistance / 64.0));
         if (fullbright) d.setBrightness(new Display.Brightness(15, 15));
         if (!permission.isEmpty()) d.setVisibleByDefault(false);
@@ -216,6 +233,40 @@ public class Hologram {
 
     // ---------- Spawn ----------
 
+    private double spawnObject(World w, ObjectLine o, double top) {
+        final boolean block = o.kind == ObjectLine.Kind.BLOCK;
+        final float size = (float) (scale * o.scale);
+        final double height = 0.5 * size;
+        final double bottom = top - height;
+        final boolean fixed = o.spin > 0 || o.tilt != 0;
+        final Transformation base = objTransform(o, block, size, 0f, 0f, 1f);
+
+        Display d;
+        if (block) {
+            Material m = o.material();
+            final Material bm = (m != null && m.isBlock() && !m.isAir()) ? m : Material.STONE;
+            d = w.spawn(at(w, bottom), BlockDisplay.class, e -> {
+                common(e, fixed);
+                e.setBlock(Bukkit.createBlockData(bm));
+                e.setTransformation(base);
+            });
+        } else {
+            final ItemStack stack = o.buildItem();
+            final boolean head = o.kind == ObjectLine.Kind.HEAD;
+            d = w.spawn(at(w, bottom + height / 2.0), ItemDisplay.class, e -> {
+                common(e, fixed);
+                e.setItemStack(stack);
+                e.setItemDisplayTransform(head
+                        ? ItemDisplay.ItemDisplayTransform.HEAD
+                        : ItemDisplay.ItemDisplayTransform.GROUND);
+                e.setTransformation(base);
+            });
+        }
+        entities.add(d);
+        anims.add(new Anim(d, o, block, size));
+        return height;
+    }
+
     void spawn() {
         despawn();
         World w = Bukkit.getWorld(world);
@@ -224,72 +275,39 @@ public class Hologram {
 
         final int lineWidth = ZSHolograms.get().getConfig().getInt("line-width", 1000);
         final double lineH = 0.25 * scale;
-        final double step = spacing * scale;
-        double cursor = y;
+        final double gap = spacing * scale - lineH;
+        double top = y + lineH;
         double minY = Double.MAX_VALUE;
         double maxY = -Double.MAX_VALUE;
 
         for (String raw : lines) {
             String t = raw.trim();
-            String low = t.toLowerCase(Locale.ROOT);
 
             // Separación manual: {space} o {space:0.5}
-            if (low.startsWith("{space")) {
-                cursor -= spaceValue(t) * scale;
+            if (t.toLowerCase(Locale.ROOT).startsWith("{space")) {
+                top -= spaceValue(t) * scale;
                 continue;
             }
 
-            // Ítem o bloque: {item:DIAMOND} {item:DIAMOND:1.5} {block:GOLD_BLOCK}
-            if (low.startsWith("{item:") || low.startsWith("{block:")) {
-                boolean isItem = low.startsWith("{item:");
-                String body = t.substring(isItem ? 6 : 7);
-                if (body.endsWith("}")) body = body.substring(0, body.length() - 1);
-                String[] p = body.split(":");
-                Material mat = Material.matchMaterial(p[0].trim());
-                double mult = 1.0;
-                if (p.length > 1) {
-                    try {
-                        mult = Double.parseDouble(p[1].trim());
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-                final double fm = mult;
-
-                if (isItem) {
-                    final Material im = (mat != null && mat.isItem()) ? mat : Material.BARRIER;
-                    double ih = lineH * fm;
-                    final Location l = at(w, cursor + ih / 2.0);
-                    entities.add(w.spawn(l, ItemDisplay.class, e -> {
-                        common(e);
-                        e.setItemStack(new ItemStack(im));
-                        e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GROUND);
-                        e.setTransformation(tf((float) (scale * fm), 0f, 0f, 0f));
-                    }));
-                    minY = Math.min(minY, cursor);
-                    maxY = Math.max(maxY, cursor + ih);
-                    cursor -= Math.max(step, ih);
-                } else {
-                    final Material bm = (mat != null && mat.isBlock()) ? mat : Material.STONE;
-                    final double b = 0.3 * scale * fm;
-                    final Location l = at(w, cursor);
-                    entities.add(w.spawn(l, BlockDisplay.class, e -> {
-                        common(e);
-                        e.setBlock(Bukkit.createBlockData(bm));
-                        e.setTransformation(tf((float) b, (float) (-b / 2.0), 0f, (float) (-b / 2.0)));
-                    }));
-                    minY = Math.min(minY, cursor);
-                    maxY = Math.max(maxY, cursor + b);
-                    cursor -= Math.max(step, b + 0.05 * scale);
-                }
+            // Ítem, cabeza o bloque
+            ObjectLine obj = ObjectLine.parse(raw);
+            if (obj != null) {
+                double objH = spawnObject(w, obj, top);
+                maxY = Math.max(maxY, top);
+                minY = Math.min(minY, top - objH);
+                top -= objH + gap;
                 continue;
             }
 
             // Línea de texto
             final String rendered = render(raw);
-            final Location l = at(w, cursor);
+            int count = Math.max(1, rendered.split("\n", -1).length);
+            double textH = lineH * count;
+            double bottom = top - textH;
+            final Location l = at(w, bottom);
             TextDisplay td = w.spawn(l, TextDisplay.class, e -> {
-                common(e);
-                e.setTransformation(tf((float) scale, 0f, 0f, 0f));
+                common(e, false);
+                e.setTransformation(textTransform());
                 e.setText(rendered);
                 e.setShadowed(shadow);
                 e.setSeeThrough(seeThrough);
@@ -302,10 +320,9 @@ public class Hologram {
             textRaw.add(raw);
             textLast.add(rendered);
 
-            int count = Math.max(1, raw.split("\\\\n", -1).length);
-            minY = Math.min(minY, cursor);
-            maxY = Math.max(maxY, cursor + lineH * count);
-            cursor -= step;
+            maxY = Math.max(maxY, top);
+            minY = Math.min(minY, bottom);
+            top = bottom - gap;
         }
 
         // Hitbox de click (solo si click está activado)
@@ -333,6 +350,7 @@ public class Hologram {
         textEntities.clear();
         textRaw.clear();
         textLast.clear();
+        anims.clear();
         spawned = false;
     }
 
@@ -344,7 +362,30 @@ public class Hologram {
         return true;
     }
 
-    // ---------- Actualización (animaciones / placeholders) ----------
+    // ---------- Animaciones de objetos (giro / flote / latido) ----------
+
+    void animate(long tick) {
+        if (anims.isEmpty()) return;
+        double sec = tick / 20.0;
+        for (Anim a : anims) {
+            ObjectLine o = a.spec();
+            if (!o.animated() || !a.entity().isValid()) continue;
+
+            float angle = 0f;
+            if (o.spin > 0) {
+                angle = (float) Math.toRadians(((sec / o.spin) % 1.0) * 360.0);
+            }
+            double phase = (sec / Math.max(1.0, o.period)) * Math.PI * 2.0;
+            float bob = (float) (o.bob * Math.sin(phase));
+            float pulse = (float) (1.0 + o.pulse * Math.sin(phase));
+
+            a.entity().setInterpolationDelay(0);
+            a.entity().setInterpolationDuration(5);
+            a.entity().setTransformation(objTransform(o, a.block(), a.size(), angle, bob, pulse));
+        }
+    }
+
+    // ---------- Actualización (animaciones de texto / placeholders) ----------
 
     void refresh(boolean anim, boolean papi) {
         for (int i = 0; i < textEntities.size(); i++) {
@@ -391,4 +432,4 @@ public class Hologram {
             }
         }
     }
-              }
+    }
