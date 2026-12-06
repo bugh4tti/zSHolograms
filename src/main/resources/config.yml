@@ -2,8 +2,23 @@
 # Colores soportados: &a, &l, #RRGGBB, &#RRGGBB, <#RRGGBB>, {#RRGGBB},
 # degradados <gradient:#FF0000:#00FF00>texto</gradient> y estilo TAB <#FF0000>texto</#00FF00>
 # Formato por letra: #FDFF00&lM#FEFF2C&lE
-# Lineas especiales: {space} {space:0.5} {item:DIAMOND} {item:DIAMOND:1.5} {block:GOLD_BLOCK}
-# Animaciones: {anim:nombre}
+#
+# Lineas especiales:
+#   {space} {space:0.5}                      -> separacion vertical
+#   [id:DIAMOND_PICKAXE]                     -> item (cualquier item del juego)
+#   [id:pico]                                -> item usando un alias de "item-aliases"
+#   [head:Notch]                             -> cabeza de jugador
+#   [head:BASE64]                            -> cabeza personalizada (valor base64)
+#   [head:HASH_DE_64_CARACTERES]             -> cabeza personalizada (textura de minecraft-heads)
+#   [block:GOLD_BLOCK]                       -> bloque
+#   Opciones: [id:DIAMOND_PICKAXE;scale=1.5;spin=4;bob=0.1;pulse=0.1;period=2;tilt=20]
+#     scale  = tamaño del objeto
+#     spin   = segundos por vuelta (0 = sin giro, minimo 1)
+#     bob    = altura del flote en bloques
+#     pulse  = latido (0.2 = 20%)
+#     period = segundos por ciclo de flote/latido
+#     tilt   = inclinacion en grados
+# Animaciones de texto: {anim:nombre}
 
 # Ancho maximo de linea en pixeles antes de cortar el texto
 line-width: 1000
@@ -24,6 +39,24 @@ defaults:
   fullbright: false
   alignment: CENTER
   view-distance: 48
+
+# Nombres cortos para usar en [id:...] (alias: ITEM_REAL)
+item-aliases:
+  pico: DIAMOND_PICKAXE
+  espada: DIAMOND_SWORD
+  hacha: DIAMOND_AXE
+  pala: DIAMOND_SHOVEL
+  arco: BOW
+  manzana: APPLE
+  manzana_dorada: GOLDEN_APPLE
+  diamante: DIAMOND
+  esmeralda: EMERALD
+  oro: GOLD_INGOT
+  hierro: IRON_INGOT
+  cofre: CHEST
+  llave: TRIPWIRE_HOOK
+  tnt: TNT
+  estrella: NETHER_STAR
 
 animations:
   ejemplo:
