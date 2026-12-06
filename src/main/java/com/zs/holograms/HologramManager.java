@@ -55,7 +55,10 @@ public class HologramManager {
 
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             tick += 5;
-            for (Hologram h : holograms.values()) h.refresh(true, false);
+            for (Hologram h : holograms.values()) {
+                h.animate(tick);
+                h.refresh(true, false);
+            }
         }, 5L, 5L));
 
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -98,6 +101,16 @@ public class HologramManager {
         } catch (IOException e) {
             plugin.getLogger().severe("No se pudo guardar holograms.yml: " + e.getMessage());
         }
+    }
+
+    /** Vuelve a spawnear el holograma y guarda todo. */
+    public void update(Hologram h) {
+        h.spawn();
+        save();
+    }
+
+    public long tick() {
+        return tick;
     }
 
     private void loadAnimations() {
